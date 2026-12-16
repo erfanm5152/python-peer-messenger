@@ -21,6 +21,20 @@ Open two more terminals and run `python peer.py` in each. Use different names an
 | `GET /peers` | Returns the current names |
 | `GET /peer/<name>` | Returns the address of one peer |
 
+## How image packets become pixels
+
+```mermaid
+sequenceDiagram
+    participant Sender
+    participant Receiver
+    Sender->>Receiver: 7 bytes of UDP payload for pixel i
+    Note over Receiver: Store the RGB bytes at column i % width and row floor(i / width)
+    Receiver-->>Sender: 4-byte acknowledgment carrying i
+    Sender->>Receiver: Send pixel i + 1
+```
+
+The sender resizes the input to the fixed image dimensions. Each packet starts with a four-byte pixel index in network byte order, followed by one byte each for red, green and blue. The sender waits up to one second for the acknowledgement and retries the current pixel if it times out. A matching acknowledgement advances the sender by one pixel. The receiver uses the acknowledged index to reconstruct row-major order. This stop-and-wait design makes progression easy to trace and adds a round trip per pixel. [Image transfer functions](peer.py)
+
 ## Captured program output
 
 ![Recorded registration, peer lookup, received text and acknowledgment from the program](docs/terminal-session.png)
